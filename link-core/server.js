@@ -507,6 +507,12 @@ const server = http.createServer(async function (req, res) {
   try {
     if (req.method === 'OPTIONS') { res.writeHead(204); res.end(); return; }
 
+    // Build marker — tells which server.js revision is deployed
+    if (req.method === 'GET' && urlPath === '/version') {
+      sendJson(res, 200, { service: 'link-core', dbQueries: 'tagged-template', build: 6 });
+      return;
+    }
+
     // Dashboard
     if (req.method === 'GET' && (urlPath === '/' || urlPath === '/index.html')) {
       res.writeHead(200, { 'Content-Type': 'text/html; charset=utf-8', 'Content-Length': indexHtml.length });
