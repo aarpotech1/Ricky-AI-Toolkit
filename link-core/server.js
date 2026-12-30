@@ -163,7 +163,7 @@ function getDb() {
 
 async function ensureTable(d) {
   if (!tableReady) {
-    tableReady = d(`CREATE TABLE IF NOT EXISTS links (
+    tableReady = d`CREATE TABLE IF NOT EXISTS links (
       id text PRIMARY KEY,
       url text UNIQUE NOT NULL,
       title text,
@@ -174,7 +174,7 @@ async function ensureTable(d) {
       note text,
       source text,
       added_at timestamptz DEFAULT now()
-    )`).then(function () { return true; }).catch(function (err) {
+    )`.then(function () { return true; }).catch(function (err) {
       tableReady = null;
       throw err;
     });
@@ -310,7 +310,7 @@ async function toolSave(args) {
       return textResult('Give a url to save, or a query to search and save the best match.', true);
     }
 
-    const exists = await d('SELECT id FROM links WHERE url = $1', [picked.url]);
+    const exists = await d`SELECT id FROM links WHERE url = ${picked.url}`;
     if (exists.length) return textResult('Already in the core: ' + picked.url);
 
     const tags = Array.isArray(args.tags) ? args.tags.map(String).slice(0, 12) : [];
@@ -318,10 +318,9 @@ async function toolSave(args) {
     const author = (typeof args.author === 'string' && args.author.trim()) ? args.author.trim() : (picked.author || '');
     const title = (typeof args.title === 'string' && args.title.trim()) ? args.title.trim() : (picked.title || shortUrl(picked.url));
 
-    await d(`INSERT INTO links (id, url, title, author, year, cover, tags, note, source)
-             VALUES ($1, $2, $3, $4, $5, $6, $7::jsonb, $8, $9)`,
-      [uid(), picked.url, title, author, String(picked.year || ''),
-        picked.cover || '', JSON.stringify(tags), note, picked.source]);
+    await d`INSERT INTO links (id, url, title, author, year, cover, tags, note, source)
+             VALUES (${uid()}, ${picked.url}, ${title}, ${author}, ${String(picked.year || '')},
+               ${picked.cover || ''}, ${JSON.stringify(tags)}::jsonb, ${note}, ${picked.source})`;
 
     return textResult('Saved: ' + title + '\n   ' + picked.url +
       (author || picked.year ? '\n   ' + [author, picked.year].filter(Boolean).join(' · ') : ''));
@@ -337,10 +336,11 @@ async function toolList(args) {
     await ensureTable(d);
     const f = args && typeof args.filter === 'string' ? args.filter.trim() : '';
     const rows = f
-      ? await d(`SELECT url, title, author, year, source, note, tags FROM links
-                 WHERE title ILIKE $1 OR author ILIKE $1 OR url ILIKE $1 OR note ILIKE $1 OR tags::text ILIKE $1
-                 ORDER BY added_at DESC LIMIT 100`, ['%' + f + '%'])
-      : await d('SELECT url, title, author, year, source, note, tags FROM links ORDER BY added_at DESC LIMIT 100');
+      ? await d`SELECT url, title, author, year, source, note, tags FROM links
+                 WHERE title ILIKE ${'%' + f + '%'} OR author ILIKE ${'%' + f + '%'} OR url ILIKE ${'%' + f + '%'}
+                    OR note ILIKE ${'%' + f + '%'} OR tags::text ILIKE ${'%' + f + '%'}
+                 ORDER BY added_at DESC LIMIT 100`
+      : await d`SELECT url, title, author, year, source, note, tags FROM links ORDER BY added_at DESC LIMIT 100`;
     if (!rows.length) return textResult(f ? 'Nothing in the core matches “' + f + '”.' : 'The core is empty.');
     const lines = rows.map(function (r, i) {
       return (i + 1) + '. ' + (r.title || shortUrl(r.url)) +
@@ -362,7 +362,7 @@ async function toolDelete(args) {
   if (!u) return textResult('Give the saved address (url) to delete.', true);
   try {
     await ensureTable(d);
-    const out = await d('DELETE FROM links WHERE url = $1', [u]);
+    const out = await d`DELETE FROM links WHERE url = ${u}`;
     if (!out.length) return textResult('No saved link at ' + u + '.');
     return textResult('Deleted: ' + u);
   } catch (err) {
