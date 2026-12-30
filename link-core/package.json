@@ -1,0 +1,9 @@
+{
+  "name": "link-core",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Link Core — a data core of links, with an MCP server AI bots can plug into.",
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.0"
+  }
+}
