@@ -24,6 +24,7 @@ css/app.css         shared design tokens and components
 js/app.js           registry + hash router
 js/lib/util.js      DOM builder, CSV/JSONL parsing, seeded RNG, downloads
 js/tools/<id>.js    one module per tool
+server/static_handler.py  stdlib-only Python static file server (see below)
 ```
 
 Nothing is locked down: each tool is an independent ES module that default-exports
@@ -31,6 +32,25 @@ Nothing is locked down: each tool is an independent ES module that default-expor
 and add one import + one entry to the `tools` array in `js/app.js` — the sidebar,
 routing and hash deep-links (`#/<id>`) pick it up automatically. Shared helpers in
 `js/lib/util.js` cover everything the tools need; there is no framework to satisfy.
+
+## Serving it locally
+
+`server/static_handler.py` is a zero-dependency Python (standard library only) static
+file handler, for serving this toolkit — or any folder — on the machine or LAN:
+
+```sh
+python3 server/static_handler.py . --port 8080          # http://127.0.0.1:8080/
+python3 server/static_handler.py . -b 0.0.0.0 --port 80 # reachable from the LAN
+```
+
+It handles GET/HEAD, MIME types, `ETag`/`Last-Modified` 304s, single byte ranges
+(`Range`, `If-Range`, 206/416), directory index (`index.html`) or an HTML listing,
+trailing-slash redirects, and blocks path traversal and symlinks that escape the root.
+Dotfiles are hidden unless `--show-hidden` is passed; `--no-listing` turns off listings,
+`--cache-control` sets the header for files. It can also be embedded: `make_server(root,
+host="127.0.0.1", port=8000)` returns a `ThreadingHTTPServer` you can `serve_forever()`.
+
+Tests: `python3 -m unittest discover -s server -v`.
 
 ## Notes
 
