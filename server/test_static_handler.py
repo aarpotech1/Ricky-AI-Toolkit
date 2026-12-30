@@ -44,6 +44,7 @@ class ServerTests(unittest.TestCase):
         (root / ".hidden").write_text("secret")
         (root / "sub").mkdir()
         (root / "sub" / "b.txt").write_text("b")
+        (root / "sub" / "index.html").write_text("b")
         (root / "listing").mkdir()
         (root / "listing" / "c.txt").write_text("c")
         (root / "secret.txt").write_text("outside")
